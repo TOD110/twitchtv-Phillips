@@ -44,12 +44,14 @@
       padding: 18px;
       border-radius: 10px;
       margin-bottom: 20px;
+    }
+    #setup-box.hidden { display: none; }
+    #twitch-form {
       display: flex;
       gap: 12px;
       align-items: center;
       flex-wrap: wrap;
     }
-    #setup-box.hidden { display: none; }
     #status-msg {
       font-size: 19px;
       color: #adadb8;
@@ -75,18 +77,6 @@
     .streamer-name { font-size: 15px; color: #adadb8; }
     .game-name { font-size: 14px; color: #9147ff; margin-top: 3px; }
   </style>
-  <script>
-    function connectTwitch() {
-      var id = document.getElementById('input-client-id').value.trim();
-      if (!id) {
-        alert('Bitte zuerst deine Client-ID in das Feld einfügen!');
-        return;
-      }
-      localStorage.setItem('twitch_client_id', id);
-      var redirectUri = 'https://tod110.github.io/twitchtv-Phillips/';
-      window.location.href = 'https://twitch.tv' + encodeURIComponent(id) + '&redirect_uri=' + encodeURIComponent(redirectUri) + '&response_type=token';
-    }
-  </script>
 </head>
 <body>
 
@@ -101,11 +91,16 @@
   </header>
 
   <div id="setup-box">
-    <input type="text" id="input-client-id" class="nav-item" style="min-width: 320px;" placeholder="Nur Twitch Client-ID einfügen">
-    <button id="btn-connect" class="nav-item filter-btn" style="background:#9147ff;" onclick="connectTwitch()">Mit Twitch verbinden</button>
+    <!-- Natives HTML-Formular: leitet GARANTIERT ohne JavaScript-Blockade zu Twitch weiter -->
+    <form id="twitch-form" action="https://twitch.tv" method="GET" onsubmit="localStorage.setItem('twitch_client_id', document.getElementById('input-client-id').value.trim())">
+      <input type="text" id="input-client-id" name="client_id" class="nav-item" style="min-width: 320px;" placeholder="Twitch Client-ID einfügen" required>
+      <input type="hidden" name="redirect_uri" value="https://github.io">
+      <input type="hidden" name="response_type" value="token">
+      <button type="submit" class="nav-item filter-btn" style="background:#9147ff;">Mit Twitch verbinden</button>
+    </form>
   </div>
 
-  <div id="status-msg">Bereit – bitte Client-ID eingeben und verbinden.</div>
+  <div id="status-msg">Bereit – Client-ID einfügen und auf "Mit Twitch verbinden" klicken.</div>
   <div id="stream-grid"></div>
 
   <script>
