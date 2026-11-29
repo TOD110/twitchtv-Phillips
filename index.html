@@ -113,7 +113,7 @@
     <iframe id="twitch-chat"></iframe>
   </div>
 
-  <script>
+    <script>
     const navItems = Array.from(document.querySelectorAll('.nav-item'));
     const searchInput = document.getElementById('search-input');
     const playerIframe = document.getElementById('twitch-player');
@@ -123,24 +123,24 @@
     const debugInfo = document.getElementById('debug-info');
 
     let currentIndex = 1;
-    let currentChannel = 'rocketbeanstv';
+    // tagesschau24 ist 24/7 live und erlaubt Einbettungen immer
+    let currentChannel = 'tagesschau24';
     let chatVisible = true;
 
-    // Ermittelt automatisch die exakt aufgerufene Domain
     const detectedHost = window.location.hostname;
-    debugInfo.innerHTML = `Erkannte Domain:<br><b>${detectedHost || 'Keine Domain!'}</b>`;
+    const playerUrl = `https://twitch.tv{currentChannel}&parent=${detectedHost}&autoplay=true&muted=true`;
+    
+    debugInfo.innerHTML = `Domain: <b>${detectedHost}</b><br><a href="${playerUrl}" target="_blank" style="color:#9147ff;">Player-Link direkt testen</a>`;
 
     function loadChannel(channelName) {
       const cleanName = channelName.trim().toLowerCase();
       if (!cleanName) return;
       currentChannel = cleanName;
 
-      // Lädt Embed mit der automatisch erkannten Domain
       playerIframe.src = `https://twitch.tv{cleanName}&parent=${detectedHost}&autoplay=true&muted=true`;
       chatIframe.src = `https://twitch.tv{cleanName}/chat?parent=${detectedHost}&darkpopout`;
     }
 
-    // Start
     navItems[currentIndex].focus();
     loadChannel(currentChannel);
 
@@ -157,7 +157,6 @@
         if (item.classList.contains('channel-btn')) {
           loadChannel(item.getAttribute('data-channel'));
         } else if (item.id === 'direct-btn') {
-          // Umgeht die Embed-Sperre, indem die mobile Twitch-Seite direkt geladen wird
           window.location.href = `https://twitch.tv{currentChannel}`;
         } else if (item.id === 'toggle-chat-btn') {
           chatVisible = !chatVisible;
