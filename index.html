@@ -150,8 +150,8 @@
   <script>
     // =========================================================================
     // HIER DEINE CLIENT-ID UND DEIN CLIENT-SECRET AUS DER TWITCH CONSOLE EINTRAGEN:
-    const CLIENT_ID = 'DEINE_CLIENT_ID_HIER';
-    const CLIENT_SECRET = 'DEIN_CLIENT_SECRET_HIER';
+    const CLIENT_ID = fizthmia3zfu8hfjhhvdbirnyxdaq6 ;
+    const CLIENT_SECRET = gamyfrhz8we7h1ip1kzg0b9kdbmdhz ;
     // =========================================================================
 
     const grid = document.getElementById('stream-grid');
@@ -168,7 +168,7 @@
     async function getValidToken() {
       if (cachedToken) return cachedToken;
 
-      if (CLIENT_ID === 'DEINE_CLIENT_ID_HIER' || CLIENT_SECRET === 'DEIN_CLIENT_SECRET_HIER') {
+      if (CLIENT_ID === fizthmia3zfu8hfjhhvdbirnyxdaq6 || CLIENT_SECRET === gamyfrhz8we7h1ip1kzg0b9kdbmdhz) {
         throw new Error('Bitte trage CLIENT_ID und CLIENT_SECRET im Code ein.');
       }
 
