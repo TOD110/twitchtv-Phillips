@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Twitch TV für Titan OS</title>
+  <!-- Offizielles Twitch Embed SDK für bessere TV-Kompatibilität -->
+  <script src="https://twitch.tv"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -72,6 +74,11 @@
       position: relative;
     }
 
+    #twitch-player {
+      width: 100%;
+      height: 100%;
+    }
+
     /* Chat-Bereich */
     #chat-container {
       width: 340px;
@@ -98,6 +105,7 @@
       border-radius: 5px;
       font-size: 14px;
       pointer-events: none;
+      z-index: 10;
     }
   </style>
 </head>
@@ -112,7 +120,8 @@
     
     <div class="divider"></div>
 
-    <!-- Favoriten -->
+    <!-- Favoriten (inkl. 24/7 Live-Testkanal) -->
+    <button class="nav-item channel-btn" data-channel="rocketbeanstv">RocketBeansTV (24/7)</button>
     <button class="nav-item channel-btn" data-channel="gronkh">Gronkh</button>
     <button class="nav-item channel-btn" data-channel="papaplatte">Papaplatte</button>
     <button class="nav-item channel-btn" data-channel="eliasn97">eliasn97</button>
@@ -121,13 +130,14 @@
     <div class="divider"></div>
 
     <!-- Steuerungs-Buttons -->
+    <button class="nav-item" id="unmute-btn">Ton einschalten</button>
     <button class="nav-item" id="toggle-chat-btn">Chat: An</button>
     <button class="nav-item" id="fullscreen-btn">Vollbild (Menü aus)</button>
   </div>
 
   <!-- Video-Player -->
   <div id="player-container">
-    <iframe id="twitch-player" allowfullscreen></iframe>
+    <div id="twitch-player"></div>
     <div id="hint">Pfeile: Navigation | OK: Auswahl | Pfeil-Links / Zurück: Menü</div>
   </div>
 
@@ -137,26 +147,56 @@
   </div>
 
   <script>
+    // =========================================================================
+    // HIER DEINE ECHTE GITHUB-DOMAIN EINTRAGEN (ohne https:// und ohne Pfad!):
+    const parentDomain = 'tod110.github.io';
+    // =========================================================================
+
     const navItems = Array.from(document.querySelectorAll('.nav-item'));
     const searchInput = document.getElementById('search-input');
-    const playerIframe = document.getElementById('twitch-player');
     const chatIframe = document.getElementById('twitch-chat');
     const sidebar = document.getElementById('sidebar');
     const chatContainer = document.getElementById('chat-container');
+    const unmuteBtn = document.getElementById('unmute-btn');
     const toggleChatBtn = document.getElementById('toggle-chat-btn');
     const fullscreenBtn = document.getElementById('fullscreen-btn');
 
-    let currentIndex = 1; // Startet auf dem ersten Streamer-Button
+    let currentIndex = 1; // Startet auf RocketBeansTV
     let chatVisible = true;
-    const parentDomain = window.location.hostname || 'localhost';
+    let twitchPlayer = null;
 
-    // Stream und Chat laden
+    // Stream und Chat über das offizielle Twitch SDK laden
     function loadChannel(channelName) {
       const cleanName = channelName.trim().toLowerCase();
       if (!cleanName) return;
-      
-      playerIframe.src = `https://twitch.tv{cleanName}&parent=${parentDomain}&autoplay=true&muted=false`;
+
+      // Chat aktualisieren
       chatIframe.src = `https://twitch.tv{cleanName}/chat?parent=${parentDomain}&darkpopout`;
+
+      // Wenn Player bereits existiert, einfach Kanal wechseln
+      if (twitchPlayer) {
+        twitchPlayer.setChannel(cleanName);
+        twitchPlayer.setMuted(false);
+        return;
+      }
+
+      // Player beim ersten Start initialisieren (startet stumm für Autoplay-Erlaubnis)
+      const options = {
+        width: '100%',
+        height: '100%',
+        channel: cleanName,
+        parent: [parentDomain],
+        autoplay: true,
+        muted: true
+      };
+
+      twitchPlayer = new Twitch.Player('twitch-player', options);
+
+      // Sobald das Video läuft, automatisch versuchen den Ton anzuschalten
+      twitchPlayer.addEventListener(Twitch.Player.PLAYING, () => {
+        twitchPlayer.setMuted(false);
+        twitchPlayer.setVolume(1.0);
+      });
     }
 
     // Initialer Start
@@ -177,6 +217,11 @@
       item.addEventListener('click', () => {
         if (item.classList.contains('channel-btn')) {
           loadChannel(item.getAttribute('data-channel'));
+        } else if (item.id === 'unmute-btn') {
+          if (twitchPlayer) {
+            twitchPlayer.setMuted(false);
+            twitchPlayer.setVolume(1.0);
+          }
         } else if (item.id === 'toggle-chat-btn') {
           chatVisible = !chatVisible;
           chatContainer.classList.toggle('hidden', !chatVisible);
@@ -189,7 +234,7 @@
 
     // TV-Fernbedienung (D-Pad)
     document.addEventListener('keydown', (e) => {
-      // Wenn der Nutzer gerade im Suchfeld tippt, Pfeiltasten nicht abfangen
+      // Wenn im Suchfeld getippt wird, Pfeiltasten nicht blockieren
       if (document.activeElement === searchInput && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') {
         return;
       }
