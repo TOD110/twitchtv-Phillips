@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Twitch TV für Titan OS</title>
-  <script src="https://twitch.tv"></script>
+  <title>Twitch TV Launcher</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -12,32 +11,37 @@
       color: #efeff1;
       font-family: Arial, sans-serif;
       display: flex;
+      justify-content: center;
+      align-items: center;
       height: 100vh;
-      overflow: hidden;
     }
 
-    #sidebar {
-      width: 310px;
+    #menu {
+      width: 500px;
       background-color: #18181b;
-      padding: 20px;
+      padding: 35px;
+      border-radius: 16px;
+      border: 2px solid #2f2f35;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      border-right: 2px solid #2f2f35;
-      flex-shrink: 0;
+      gap: 14px;
     }
 
-    #sidebar.hidden { display: none; }
-    h1 { font-size: 22px; color: #9147ff; margin-bottom: 5px; }
+    h1 {
+      font-size: 32px;
+      color: #9147ff;
+      text-align: center;
+      margin-bottom: 10px;
+    }
 
     .nav-item {
       background-color: #26262c;
       color: white;
       border: 3px solid transparent;
-      padding: 12px;
-      font-size: 17px;
+      padding: 16px 20px;
+      font-size: 22px;
       text-align: left;
-      border-radius: 8px;
+      border-radius: 10px;
       width: 100%;
     }
 
@@ -45,114 +49,67 @@
       outline: none;
       border-color: #9147ff;
       background-color: #3a3a44;
+      transform: scale(1.03);
     }
 
-    #search-input { background-color: #121215; }
-    .divider { height: 1px; background-color: #2f2f35; margin: 4px 0; }
+    #search-input {
+      background-color: #121215;
+    }
 
-    #twitch-embed {
-      flex-grow: 1;
-      height: 100%;
-      background-color: #000;
+    .hint {
+      text-align: center;
+      color: #adadb8;
+      font-size: 16px;
+      margin-top: 10px;
     }
   </style>
 </head>
 <body>
 
-  <div id="sidebar">
+  <div id="menu">
     <h1>Twitch TV</h1>
-    <input type="text" id="search-input" class="nav-item" placeholder="Kanal suchen + OK...">
-    <div class="divider"></div>
+    
+    <input type="text" id="search-input" class="nav-item" placeholder="Kanalname eingeben + OK...">
 
-    <button class="nav-item channel-btn" data-channel="gronkhtv">gronkhtv (24/7)</button>
-    <button class="nav-item channel-btn" data-channel="rocketbeanstv">RocketBeansTV</button>
+    <button class="nav-item channel-btn" data-channel="gronkhtv">gronkhtv</button>
     <button class="nav-item channel-btn" data-channel="gronkh">Gronkh</button>
     <button class="nav-item channel-btn" data-channel="papaplatte">Papaplatte</button>
     <button class="nav-item channel-btn" data-channel="eliasn97">eliasn97</button>
+    <button class="nav-item channel-btn" data-channel="handofblood">HandOfBlood</button>
 
-    <div class="divider"></div>
-
-    <button class="nav-item" id="toggle-chat-btn">Layout: Video + Chat</button>
-    <button class="nav-item" id="fullscreen-btn">Vollbild (Menü aus)</button>
+    <div class="hint">Auswahl mit Pfeiltasten & OK | Zurück-Taste für Menü</div>
   </div>
-
-  <!-- Offizieller Twitch Embed Container (enthält Video + Chat zusammen) -->
-  <div id="twitch-embed"></div>
 
   <script>
     const navItems = Array.from(document.querySelectorAll('.nav-item'));
     const searchInput = document.getElementById('search-input');
-    const sidebar = document.getElementById('sidebar');
-    const embedContainer = document.getElementById('twitch-embed');
-
     let currentIndex = 1;
-    let currentChannel = 'gronkhtv';
-    let showChat = true;
-    let embed = null;
 
-    function startTwitch(channelName, withChat) {
+    function openStream(channelName) {
       const cleanName = channelName.trim().toLowerCase();
       if (!cleanName) return;
-      currentChannel = cleanName;
-      showChat = withChat;
-
-      // Container leeren und neu aufbauen
-      embedContainer.innerHTML = '';
-
-      embed = new Twitch.Embed('twitch-embed', {
-        width: '100%',
-        height: '100%',
-        channel: cleanName,
-        layout: withChat ? 'video-with-chat' : 'video',
-        theme: 'dark',
-        autoplay: true,
-        muted: true,
-        parent: ['tod110.github.io']
-      });
-
-      embed.addEventListener(Twitch.Embed.VIDEO_READY, function() {
-        var player = embed.getPlayer();
-        player.play();
-      });
+      // Öffnet den echten Twitch-Stream ohne Embed-Blockade
+      window.location.href = 'https://twitch.tv' + cleanName;
     }
 
-    // Start
     navItems[currentIndex].focus();
-    startTwitch(currentChannel, showChat);
 
     searchInput.addEventListener('keydown', function(e) {
       if (e.key === 'Enter') {
-        startTwitch(searchInput.value, showChat);
-        searchInput.blur();
-        navItems[currentIndex].focus();
+        openStream(searchInput.value);
       }
     });
 
     navItems.forEach(function(item) {
       item.addEventListener('click', function() {
         if (item.classList.contains('channel-btn')) {
-          startTwitch(item.getAttribute('data-channel'), showChat);
-        } else if (item.id === 'toggle-chat-btn') {
-          showChat = !showChat;
-          item.textContent = showChat ? 'Layout: Video + Chat' : 'Layout: Nur Video';
-          startTwitch(currentChannel, showChat);
-        } else if (item.id === 'fullscreen-btn') {
-          sidebar.classList.add('hidden');
+          openStream(item.getAttribute('data-channel'));
         }
       });
     });
 
     document.addEventListener('keydown', function(e) {
       if (document.activeElement === searchInput && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-
-      if (sidebar.classList.contains('hidden')) {
-        if (e.key === 'ArrowLeft' || e.key === 'Escape' || e.key === 'Backspace' || e.keyCode === 461) {
-          sidebar.classList.remove('hidden');
-          navItems[currentIndex].focus();
-          e.preventDefault();
-        }
-        return;
-      }
 
       if (e.key === 'ArrowDown') {
         currentIndex = (currentIndex + 1) % navItems.length;
