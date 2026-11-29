@@ -135,6 +135,12 @@
 </head>
 <body>
 
+  <!-- HIER DEINE ZUGANGSDATEN ZWISCHEN DIE ANFÜHRUNGSZEICHEN EINTRAGEN: -->
+  <div id="twitch-config" 
+       data-client-id="fizthmia3zfu8hfjhhvdbirnyxdaq6" 
+       data-client-secret="qpcx5twygfypegei57ll62cwtxox88">
+  </div>
+
   <header>
     <h1>Twitch TV</h1>
     <div class="controls">
@@ -144,15 +150,13 @@
     </div>
   </header>
 
-  <div id="status-msg">Initialisiere App...</div>
+  <div id="status-msg">Lade...</div>
   <div id="stream-grid"></div>
 
   <script>
-    // =========================================================================
-    // HIER DEINE CLIENT-ID UND DEIN CLIENT-SECRET AUS DER TWITCH CONSOLE EINTRAGEN:
-    const CLIENT_ID = fizthmia3zfu8hfjhhvdbirnyxdaq6 ;
-    const CLIENT_SECRET = gamyfrhz8we7h1ip1kzg0b9kdbmdhz ;
-    // =========================================================================
+    const configEl = document.getElementById('twitch-config');
+    const CLIENT_ID = configEl.getAttribute('data-client-id').trim();
+    const CLIENT_SECRET = configEl.getAttribute('data-client-secret').trim();
 
     const grid = document.getElementById('stream-grid');
     const statusMsg = document.getElementById('status-msg');
@@ -164,20 +168,19 @@
     let currentIndex = 0;
     let cachedToken = '';
 
-    // Holt automatisch ein gültiges App-Token direkt von Twitch
     async function getValidToken() {
       if (cachedToken) return cachedToken;
 
-      if (CLIENT_ID === fizthmia3zfu8hfjhhvdbirnyxdaq6 || CLIENT_SECRET === gamyfrhz8we7h1ip1kzg0b9kdbmdhz) {
-        throw new Error('Bitte trage CLIENT_ID und CLIENT_SECRET im Code ein.');
+      if (!CLIENT_ID || CLIENT_ID === 'DEINE_CLIENT_ID_HIER' || !CLIENT_SECRET || CLIENT_SECRET === 'DEIN_CLIENT_SECRET_HIER') {
+        throw new Error('Bitte trage oben bei data-client-id und data-client-secret deine Werte ein.');
       }
 
-      const tokenUrl = `https://twitch.tv{CLIENT_ID.trim()}&client_secret=${CLIENT_SECRET.trim()}&grant_type=client_credentials`;
+      const tokenUrl = 'https://twitch.tv' + encodeURIComponent(CLIENT_ID) + '&client_secret=' + encodeURIComponent(CLIENT_SECRET) + '&grant_type=client_credentials';
       const res = await fetch(tokenUrl, { method: 'POST' });
       const data = await res.json();
 
       if (!res.ok || !data.access_token) {
-        throw new Error(`Token-Fehler: ${data.message || 'Client-ID oder Secret falsch'}`);
+        throw new Error('Twitch lehnt Zugangsdaten ab: ' + (data.message || 'Client-ID oder Secret falsch'));
       }
 
       cachedToken = data.access_token;
@@ -186,15 +189,15 @@
 
     async function fetchStreams(url, label) {
       statusMsg.style.color = '#adadb8';
-      statusMsg.textContent = `Lade ${label}...`;
+      statusMsg.textContent = 'Lade ' + label + '...';
       grid.innerHTML = '';
 
       try {
         const token = await getValidToken();
         const response = await fetch(url, {
           headers: {
-            'Client-ID': CLIENT_ID.trim(),
-            'Authorization': `Bearer ${token}`
+            'Client-ID': CLIENT_ID,
+            'Authorization': 'Bearer ' + token
           }
         });
 
@@ -204,11 +207,11 @@
           throw new Error(data.message || 'Fehler beim Abrufen der Streams');
         }
 
-        statusMsg.textContent = `${label} (${data.data.length} Live-Kanäle)`;
+        statusMsg.textContent = label + ' (' + data.data.length + ' Live-Kanäle)';
         renderStreams(data.data);
       } catch (err) {
         statusMsg.style.color = '#ff4f4d';
-        statusMsg.textContent = `Fehler: ${err.message}`;
+        statusMsg.textContent = 'Fehler: ' + err.message;
         updateNavItems();
       }
     }
@@ -223,21 +226,19 @@
 
         const card = document.createElement('button');
         card.className = 'nav-item stream-card';
-        card.innerHTML = `
-          <div class="thumb-wrapper">
-            <img src="${thumbUrl}" alt="${stream.user_name}">
-            <span class="live-badge">LIVE</span>
-            <span class="viewer-badge">${stream.viewer_count.toLocaleString('de-DE')} Zuschauer</span>
-          </div>
-          <div class="card-info">
-            <div class="stream-title">${stream.title}</div>
-            <div class="streamer-name">${stream.user_name}</div>
-            <div class="game-name">${stream.game_name || 'Just Chatting'}</div>
-          </div>
-        `;
+        card.innerHTML = '<div class="thumb-wrapper">' +
+          '<img src="' + thumbUrl + '" alt="">' +
+          '<span class="live-badge">LIVE</span>' +
+          '<span class="viewer-badge">' + stream.viewer_count.toLocaleString('de-DE') + ' Zuschauer</span>' +
+          '</div>' +
+          '<div class="card-info">' +
+          '<div class="stream-title">' + stream.title + '</div>' +
+          '<div class="streamer-name">' + stream.user_name + '</div>' +
+          '<div class="game-name">' + (stream.game_name || 'Just Chatting') + '</div>' +
+          '</div>';
 
         card.addEventListener('click', function() {
-          window.location.href = `https://twitch.tv{stream.user_login}`;
+          window.location.href = 'https://twitch.tv' + stream.user_login;
         });
 
         grid.appendChild(card);
@@ -249,45 +250,43 @@
     async function searchChannels(query) {
       const cleanQuery = query.trim();
       if (!cleanQuery) return;
-      const url = `https://twitch.tv{encodeURIComponent(cleanQuery)}&live_only=true&first=20`;
+      const url = 'https://twitch.tv' + encodeURIComponent(cleanQuery) + '&live_only=true&first=20';
       
       statusMsg.style.color = '#adadb8';
-      statusMsg.textContent = `Suche nach "${cleanQuery}"...`;
+      statusMsg.textContent = 'Suche nach "' + cleanQuery + '"...';
       try {
         const token = await getValidToken();
         const res = await fetch(url, {
           headers: {
-            'Client-ID': CLIENT_ID.trim(),
-            'Authorization': `Bearer ${token}`
+            'Client-ID': CLIENT_ID,
+            'Authorization': 'Bearer ' + token
           }
         });
         const data = await res.json();
         grid.innerHTML = '';
-        statusMsg.textContent = `Suchergebnisse für "${cleanQuery}" (${data.data.length} live)`;
+        statusMsg.textContent = 'Suchergebnisse für "' + cleanQuery + '" (' + data.data.length + ' live)';
 
         data.data.forEach(function(ch) {
           const card = document.createElement('button');
           card.className = 'nav-item stream-card';
-          card.innerHTML = `
-            <div class="thumb-wrapper">
-              <img src="${ch.thumbnail_url}" alt="${ch.display_name}">
-              <span class="live-badge">LIVE</span>
-            </div>
-            <div class="card-info">
-              <div class="stream-title">${ch.title}</div>
-              <div class="streamer-name">${ch.display_name}</div>
-              <div class="game-name">${ch.game_name || ''}</div>
-            </div>
-          `;
+          card.innerHTML = '<div class="thumb-wrapper">' +
+            '<img src="' + ch.thumbnail_url + '" alt="">' +
+            '<span class="live-badge">LIVE</span>' +
+            '</div>' +
+            '<div class="card-info">' +
+            '<div class="stream-title">' + ch.title + '</div>' +
+            '<div class="streamer-name">' + ch.display_name + '</div>' +
+            '<div class="game-name">' + (ch.game_name || '') + '</div>' +
+            '</div>';
           card.addEventListener('click', function() {
-            window.location.href = `https://twitch.tv{ch.broadcaster_login}`;
+            window.location.href = 'https://twitch.tv' + ch.broadcaster_login;
           });
           grid.appendChild(card);
         });
         updateNavItems();
       } catch (e) {
         statusMsg.style.color = '#ff4f4d';
-        statusMsg.textContent = `Suchfehler: ${e.message}`;
+        statusMsg.textContent = 'Suchfehler: ' + e.message;
       }
     }
 
@@ -329,7 +328,3 @@
         navItems[currentIndex].focus();
         navItems[currentIndex].scrollIntoView({ behavior: 'smooth', block: 'center' });
         e.preventDefault();
-      } else if (e.key === 'ArrowDown') {
-        if (currentIndex < 3) {
-          currentIndex = 3;
-        } else {
