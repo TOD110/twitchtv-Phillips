@@ -328,3 +328,31 @@
         navItems[currentIndex].focus();
         navItems[currentIndex].scrollIntoView({ behavior: 'smooth', block: 'center' });
         e.preventDefault();
+      } else if (e.key === 'ArrowDown') {
+      if (currentIndex < 3) {
+      currentIndex = 3;
+      } else {
+      currentIndex = Math.min(currentIndex + columns, navItems.length - 1);
+}
+if (navItems[currentIndex]) {
+navItems[currentIndex].focus();
+navItems[currentIndex].scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+e.preventDefault();
+} else if (e.key === 'ArrowUp') {
+if (currentIndex >= 3 && currentIndex < 3 + columns) {
+currentIndex = 0;
+} else {
+currentIndex = Math.max(currentIndex - columns, 0);
+}
+if (navItems[currentIndex]) {
+navItems[currentIndex].focus();
+navItems[currentIndex].scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+e.preventDefault();
+} else if (e.key === 'Enter' && document.activeElement !== searchInput) {
+if (navItems[currentIndex]) navItems[currentIndex].click();
+e.preventDefault();
+}
+});
+fetchStreams('twitch.tv', 'Top Live-Kanäle (Deutsch)');
