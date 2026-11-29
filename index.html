@@ -3,127 +3,342 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Twitch TV Launcher</title>
+  <title>Twitch TV App</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       background-color: #0e0e10;
       color: #efeff1;
       font-family: Arial, sans-serif;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      height: 100vh;
+      padding: 30px 40px;
+      overflow-x: hidden;
     }
 
-    #menu {
-      width: 500px;
-      background-color: #18181b;
-      padding: 35px;
-      border-radius: 16px;
-      border: 2px solid #2f2f35;
+    /* Kopfzeile mit Logo und Suche */
+    header {
       display: flex;
-      flex-direction: column;
-      gap: 14px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+      gap: 20px;
     }
 
     h1 {
       font-size: 32px;
       color: #9147ff;
-      text-align: center;
-      margin-bottom: 10px;
+      white-space: nowrap;
+    }
+
+    .controls {
+      display: flex;
+      gap: 15px;
+      flex-grow: 1;
+      max-width: 700px;
     }
 
     .nav-item {
-      background-color: #26262c;
+      background-color: #1f1f23;
       color: white;
       border: 3px solid transparent;
-      padding: 16px 20px;
-      font-size: 22px;
-      text-align: left;
       border-radius: 10px;
-      width: 100%;
+      transition: transform 0.15s, border-color 0.15s;
     }
 
     .nav-item:focus {
       outline: none;
       border-color: #9147ff;
-      background-color: #3a3a44;
-      transform: scale(1.03);
+      transform: scale(1.04);
+      background-color: #2c2c35;
     }
 
     #search-input {
-      background-color: #121215;
+      flex-grow: 1;
+      padding: 14px 18px;
+      font-size: 20px;
     }
 
-    .hint {
-      text-align: center;
+    .filter-btn {
+      padding: 14px 20px;
+      font-size: 18px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    #status-msg {
+      font-size: 20px;
       color: #adadb8;
-      font-size: 16px;
-      margin-top: 10px;
+      margin-bottom: 20px;
+    }
+
+    /* Kachel-Raster wie in der echten Twitch TV App */
+    #stream-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 24px;
+    }
+
+    .stream-card {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .thumb-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background-color: #000;
+    }
+
+    .thumb-wrapper img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .live-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background-color: #eb0400;
+      color: white;
+      font-weight: bold;
+      font-size: 13px;
+      padding: 3px 7px;
+      border-radius: 4px;
+    }
+
+    .viewer-badge {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      background-color: rgba(0, 0, 0, 0.75);
+      color: white;
+      font-size: 13px;
+      padding: 3px 7px;
+      border-radius: 4px;
+    }
+
+    .card-info {
+      padding: 12px;
+    }
+
+    .stream-title {
+      font-size: 17px;
+      font-weight: bold;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 5px;
+    }
+
+    .streamer-name {
+      font-size: 15px;
+      color: #adadb8;
+    }
+
+    .game-name {
+      font-size: 14px;
+      color: #9147ff;
+      margin-top: 3px;
     }
   </style>
 </head>
 <body>
 
-  <div id="menu">
+  <header>
     <h1>Twitch TV</h1>
-    
-    <input type="text" id="search-input" class="nav-item" placeholder="Kanalname eingeben + OK...">
+    <div class="controls">
+      <input type="text" id="search-input" class="nav-item" placeholder="Streamer oder Spiel suchen + OK...">
+      <button id="btn-de" class="nav-item filter-btn">Top DE</button>
+      <button id="btn-global" class="nav-item filter-btn">Weltweit</button>
+    </div>
+  </header>
 
-    <button class="nav-item channel-btn" data-channel="NexxossGaming">NexxossGaming</button>
-    <button class="nav-item channel-btn" data-channel="gronkh">Gronkh</button>
-    <button class="nav-item channel-btn" data-channel="papaplatte">Papaplatte</button>
-    <button class="nav-item channel-btn" data-channel="eliasn97">eliasn97</button>
-    <button class="nav-item channel-btn" data-channel="handofblood">HandOfBlood</button>
-
-    <div class="hint">Auswahl mit Pfeiltasten & OK | Zurück-Taste für Menü</div>
-  </div>
+  <div id="status-msg">Lade aktuelle Livestreams...</div>
+  <div id="stream-grid"></div>
 
   <script>
-    const navItems = Array.from(document.querySelectorAll('.nav-item'));
-    const searchInput = document.getElementById('search-input');
-    let currentIndex = 1;
+    // =========================================================================
+    // HIER DEINE TWITCH API DATEN EINTRAGEN:
+    const CLIENT_ID = 'fizthmia3zfu8hfjhhvdbirnyxdaq6';
+    const ACCESS_TOKEN = 'rq8tiwv7ort0y62mdi6xaqt9nmps1v';
+    // =========================================================================
 
-    function openStream(channelName) {
-      const cleanName = channelName.trim().toLowerCase();
-      if (!cleanName) return;
-      // Öffnet den echten Twitch-Stream ohne Embed-Blockade
-      window.location.href = 'https://twitch.tv' + cleanName;
+    const grid = document.getElementById('stream-grid');
+    const statusMsg = document.getElementById('status-msg');
+    const searchInput = document.getElementById('search-input');
+    const btnDe = document.getElementById('btn-de');
+    const btnGlobal = document.getElementById('btn-global');
+
+    let navItems = [];
+    let currentIndex = 0;
+
+    // Streams von der Twitch API abrufen
+    async function fetchStreams(url, label) {
+      statusMsg.textContent = `Lade ${label}...`;
+      grid.innerHTML = '';
+
+      if (CLIENT_ID === 'DEINE_CLIENT_ID_HIER' || ACCESS_TOKEN === 'DEIN_ACCESS_TOKEN_HIER') {
+        statusMsg.innerHTML = 'Bitte trage zuerst deine <b>CLIENT_ID</b> und dein <b>ACCESS_TOKEN</b> im Code ein, um alle Live-Kanäle zu sehen.';
+        updateNavItems();
+        return;
+      }
+
+      try {
+        const response = await fetch(url, {
+          headers: {
+            'Client-ID': CLIENT_ID,
+            'Authorization': `Bearer ${ACCESS_TOKEN}`
+          }
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          statusMsg.textContent = `API-Fehler: ${data.message || 'Token ungültig oder abgelaufen'}`;
+          updateNavItems();
+          return;
+        }
+
+        statusMsg.textContent = `${label} (${data.data.length} Live-Kanäle)`;
+        renderStreams(data.data);
+      } catch (err) {
+        statusMsg.textContent = 'Netzwerkfehler beim Laden der Kanäle.';
+        updateNavItems();
+      }
     }
 
-    navItems[currentIndex].focus();
+    // Stream-Kacheln aufbauen
+    function renderStreams(streams) {
+      grid.innerHTML = '';
 
-    searchInput.addEventListener('keydown', function(e) {
+      streams.forEach(stream => {
+        // Vorschaubild-URL auf 16:9 TV-Auflösung anpassen
+        const thumbUrl = stream.thumbnail_url
+          .replace('{width}', '440')
+          .replace('{height}', '248');
+
+        const card = document.createElement('button');
+        card.className = 'nav-item stream-card';
+        card.innerHTML = `
+          <div class="thumb-wrapper">
+            <img src="${thumbUrl}" alt="${stream.user_name}">
+            <span class="live-badge">LIVE</span>
+            <span class="viewer-badge">${stream.viewer_count.toLocaleString('de-DE')} Zuschauer</span>
+          </div>
+          <div class="card-info">
+            <div class="stream-title">${stream.title}</div>
+            <div class="streamer-name">${stream.user_name}</div>
+            <div class="game-name">${stream.game_name || 'Just Chatting'}</div>
+          </div>
+        `;
+
+        card.addEventListener('click', () => {
+          window.location.href = `https://twitch.tv{stream.user_login}`;
+        });
+
+        grid.appendChild(card);
+      });
+
+      updateNavItems();
+    }
+
+    // Suche nach Kanälen
+    async function searchChannels(query) {
+      const cleanQuery = query.trim();
+      if (!cleanQuery) return;
+      const url = `https://twitch.tv{encodeURIComponent(cleanQuery)}&live_only=true&first=20`;
+      
+      statusMsg.textContent = `Suche nach "${cleanQuery}"...`;
+      try {
+        const res = await fetch(url, {
+          headers: {
+            'Client-ID': CLIENT_ID,
+            'Authorization': `Bearer ${ACCESS_TOKEN}`
+          }
+        });
+        const data = await res.json();
+        grid.innerHTML = '';
+        statusMsg.textContent = `Suchergebnisse für "${cleanQuery}" (${data.data.length} live)`;
+
+        data.data.forEach(ch => {
+          const card = document.createElement('button');
+          card.className = 'nav-item stream-card';
+          card.innerHTML = `
+            <div class="thumb-wrapper">
+              <img src="${ch.thumbnail_url}" alt="${ch.display_name}">
+              <span class="live-badge">LIVE</span>
+            </div>
+            <div class="card-info">
+              <div class="stream-title">${ch.title}</div>
+              <div class="streamer-name">${ch.display_name}</div>
+              <div class="game-name">${ch.game_name || ''}</div>
+            </div>
+          `;
+          card.addEventListener('click', () => {
+            window.location.href = `https://twitch.tv{ch.broadcaster_login}`;
+          });
+          grid.appendChild(card);
+        });
+        updateNavItems();
+      } catch (e) {
+        statusMsg.textContent = 'Fehler bei der Suche.';
+      }
+    }
+
+    function updateNavItems() {
+      navItems = Array.from(document.querySelectorAll('.nav-item'));
+      // Fokus auf erste Stream-Kachel setzen (Index 3, nach Suche & 2 Filter-Buttons)
+      currentIndex = navItems.length > 3 ? 3 : 0;
+      if (navItems[currentIndex]) {
+        navItems[currentIndex].focus();
+      }
+    }
+
+    // Events für Buttons & Suche
+    btnDe.addEventListener('click', () => {
+      fetchStreams('https://twitch.tv', 'Top Live-Kanäle (Deutsch)');
+    });
+
+    btnGlobal.addEventListener('click', () => {
+      fetchStreams('https://twitch.tv', 'Top Live-Kanäle (Weltweit)');
+    });
+
+    searchInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
-        openStream(searchInput.value);
+        searchChannels(searchInput.value);
+        searchInput.blur();
       }
     });
 
-    navItems.forEach(function(item) {
-      item.addEventListener('click', function() {
-        if (item.classList.contains('channel-btn')) {
-          openStream(item.getAttribute('data-channel'));
-        }
-      });
-    });
+    // D-Pad 2D-Navigation (4 Kacheln pro Reihe)
+    document.addEventListener('keydown', (e) => {
+      if (document.activeElement === searchInput && e.key !== 'ArrowDown') return;
 
-    document.addEventListener('keydown', function(e) {
-      if (document.activeElement === searchInput && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      const columns = 4;
 
-      if (e.key === 'ArrowDown') {
-        currentIndex = (currentIndex + 1) % navItems.length;
+      if (e.key === 'ArrowRight') {
+        currentIndex = Math.min(currentIndex + 1, navItems.length - 1);
         navItems[currentIndex].focus();
+        navItems[currentIndex].scrollIntoView({ behavior: 'smooth', block: 'center' });
+        e.preventDefault();
+      } else if (e.key === 'ArrowLeft') {
+        currentIndex = Math.max(currentIndex - 1, 0);
+        navItems[currentIndex].focus();
+        navItems[currentIndex].scrollIntoView({ behavior: 'smooth', block: 'center' });
+        e.preventDefault();
+      } else if (e.key === 'ArrowDown') {
+        if (currentIndex < 3) {
+          currentIndex = 3; // Von der Kopfzeile direkt auf die erste Kachel
+        } else {
+          currentIndex = Math.min(currentIndex + columns, navItems.length - 1);
+        }
+        if (navItems[currentIndex]) {
+          navItems[currentIndex].focus();
+          navItems[currentIndex].scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
         e.preventDefault();
       } else if (e.key === 'ArrowUp') {
-        currentIndex = (currentIndex - 1 + navItems.length) % navItems.length;
-        navItems[currentIndex].focus();
-        e.preventDefault();
-      } else if (e.key === 'Enter' && document.activeElement !== searchInput) {
-        navItems[currentIndex].click();
-        e.preventDefault();
-      }
-    });
-  </script>
-</body>
-</html>
