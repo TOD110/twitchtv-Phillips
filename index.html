@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Twitch TV für Titan OS</title>
+  <script src="https://twitch.tv"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -49,26 +50,10 @@
     #search-input { background-color: #121215; }
     .divider { height: 1px; background-color: #2f2f35; margin: 4px 0; }
 
-    #player-container {
+    #twitch-embed {
       flex-grow: 1;
       height: 100%;
       background-color: #000;
-    }
-
-    #chat-container {
-      width: 330px;
-      height: 100%;
-      background-color: #18181b;
-      border-left: 2px solid #2f2f35;
-      flex-shrink: 0;
-    }
-
-    #chat-container.hidden { display: none; }
-
-    iframe {
-      width: 100%;
-      height: 100%;
-      border: none;
     }
   </style>
 </head>
@@ -87,50 +72,57 @@
 
     <div class="divider"></div>
 
-    <button class="nav-item" id="toggle-chat-btn">Chat: An</button>
+    <button class="nav-item" id="toggle-chat-btn">Layout: Video + Chat</button>
     <button class="nav-item" id="fullscreen-btn">Vollbild (Menü aus)</button>
   </div>
 
-  <div id="player-container">
-    <iframe 
-      id="twitch-player" 
-      src="https://twitch.tv"
-      allow="autoplay; fullscreen" 
-      allowfullscreen>
-    </iframe>
-  </div>
-
-  <div id="chat-container">
-    <iframe 
-      id="twitch-chat" 
-      src="https://twitch.tv">
-    </iframe>
-  </div>
+  <!-- Offizieller Twitch Embed Container (enthält Video + Chat zusammen) -->
+  <div id="twitch-embed"></div>
 
   <script>
-    const domain = 'tod110.github.io';
     const navItems = Array.from(document.querySelectorAll('.nav-item'));
     const searchInput = document.getElementById('search-input');
-    const playerIframe = document.getElementById('twitch-player');
-    const chatIframe = document.getElementById('twitch-chat');
     const sidebar = document.getElementById('sidebar');
-    const chatContainer = document.getElementById('chat-container');
+    const embedContainer = document.getElementById('twitch-embed');
 
     let currentIndex = 1;
-    let chatVisible = true;
+    let currentChannel = 'gronkhtv';
+    let showChat = true;
+    let embed = null;
 
-    function loadChannel(channelName) {
+    function startTwitch(channelName, withChat) {
       const cleanName = channelName.trim().toLowerCase();
       if (!cleanName) return;
-      playerIframe.src = 'https://twitch.tv' + cleanName + '&parent=' + domain + '&autoplay=true&muted=true';
-      chatIframe.src = 'https://twitch.tv' + cleanName + '/chat?parent=' + domain + '&darkpopout';
+      currentChannel = cleanName;
+      showChat = withChat;
+
+      // Container leeren und neu aufbauen
+      embedContainer.innerHTML = '';
+
+      embed = new Twitch.Embed('twitch-embed', {
+        width: '100%',
+        height: '100%',
+        channel: cleanName,
+        layout: withChat ? 'video-with-chat' : 'video',
+        theme: 'dark',
+        autoplay: true,
+        muted: true,
+        parent: ['tod110.github.io']
+      });
+
+      embed.addEventListener(Twitch.Embed.VIDEO_READY, function() {
+        var player = embed.getPlayer();
+        player.play();
+      });
     }
 
+    // Start
     navItems[currentIndex].focus();
+    startTwitch(currentChannel, showChat);
 
     searchInput.addEventListener('keydown', function(e) {
       if (e.key === 'Enter') {
-        loadChannel(searchInput.value);
+        startTwitch(searchInput.value, showChat);
         searchInput.blur();
         navItems[currentIndex].focus();
       }
@@ -139,11 +131,11 @@
     navItems.forEach(function(item) {
       item.addEventListener('click', function() {
         if (item.classList.contains('channel-btn')) {
-          loadChannel(item.getAttribute('data-channel'));
+          startTwitch(item.getAttribute('data-channel'), showChat);
         } else if (item.id === 'toggle-chat-btn') {
-          chatVisible = !chatVisible;
-          chatContainer.classList.toggle('hidden', !chatVisible);
-          item.textContent = chatVisible ? 'Chat: An' : 'Chat: Aus';
+          showChat = !showChat;
+          item.textContent = showChat ? 'Layout: Video + Chat' : 'Layout: Nur Video';
+          startTwitch(currentChannel, showChat);
         } else if (item.id === 'fullscreen-btn') {
           sidebar.classList.add('hidden');
         }
