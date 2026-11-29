@@ -16,7 +16,7 @@
     }
 
     #sidebar {
-      width: 320px;
+      width: 310px;
       background-color: #18181b;
       padding: 20px;
       display: flex;
@@ -27,18 +27,7 @@
     }
 
     #sidebar.hidden { display: none; }
-
-    h1 { font-size: 22px; color: #9147ff; }
-
-    /* Diagnose-Box */
-    #debug-info {
-      background: #26262c;
-      padding: 8px;
-      font-size: 12px;
-      color: #adadb8;
-      border-radius: 5px;
-      word-break: break-all;
-    }
+    h1 { font-size: 22px; color: #9147ff; margin-bottom: 5px; }
 
     .nav-item {
       background-color: #26262c;
@@ -64,7 +53,6 @@
       flex-grow: 1;
       height: 100%;
       background-color: #000;
-      position: relative;
     }
 
     #chat-container {
@@ -88,63 +76,59 @@
 
   <div id="sidebar">
     <h1>Twitch TV</h1>
-    <div id="debug-info">Lade Diagnose...</div>
-    
     <input type="text" id="search-input" class="nav-item" placeholder="Kanal suchen + OK...">
     <div class="divider"></div>
 
-    <button class="nav-item channel-btn" data-channel="rocketbeanstv">RocketBeansTV (24/7)</button>
+    <button class="nav-item channel-btn" data-channel="tagesschau24">tagesschau24 (24/7)</button>
+    <button class="nav-item channel-btn" data-channel="rocketbeanstv">RocketBeansTV</button>
     <button class="nav-item channel-btn" data-channel="gronkh">Gronkh</button>
     <button class="nav-item channel-btn" data-channel="papaplatte">Papaplatte</button>
     <button class="nav-item channel-btn" data-channel="eliasn97">eliasn97</button>
 
     <div class="divider"></div>
 
-    <button class="nav-item" id="direct-btn">Direkt-Modus (Fallback)</button>
     <button class="nav-item" id="toggle-chat-btn">Chat: An</button>
     <button class="nav-item" id="fullscreen-btn">Vollbild (Menü aus)</button>
   </div>
 
   <div id="player-container">
-    <iframe id="twitch-player" allow="autoplay; fullscreen" allowfullscreen></iframe>
+    <iframe 
+      id="twitch-player" 
+      src="https://twitch.tv"
+      allow="autoplay; fullscreen" 
+      allowfullscreen>
+    </iframe>
   </div>
 
   <div id="chat-container">
-    <iframe id="twitch-chat"></iframe>
+    <iframe 
+      id="twitch-chat" 
+      src="https://twitch.tv">
+    </iframe>
   </div>
 
-    <script>
+  <script>
+    const domain = 'tod110.github.io';
     const navItems = Array.from(document.querySelectorAll('.nav-item'));
     const searchInput = document.getElementById('search-input');
     const playerIframe = document.getElementById('twitch-player');
     const chatIframe = document.getElementById('twitch-chat');
     const sidebar = document.getElementById('sidebar');
     const chatContainer = document.getElementById('chat-container');
-    const debugInfo = document.getElementById('debug-info');
 
     let currentIndex = 1;
-    // tagesschau24 ist 24/7 live und erlaubt Einbettungen immer
-    let currentChannel = 'tagesschau24';
     let chatVisible = true;
-
-    const detectedHost = window.location.hostname;
-    const playerUrl = `https://twitch.tv{currentChannel}&parent=${detectedHost}&autoplay=true&muted=true`;
-    
-    debugInfo.innerHTML = `Domain: <b>${detectedHost}</b><br><a href="${playerUrl}" target="_blank" style="color:#9147ff;">Player-Link direkt testen</a>`;
 
     function loadChannel(channelName) {
       const cleanName = channelName.trim().toLowerCase();
       if (!cleanName) return;
-      currentChannel = cleanName;
-
-      playerIframe.src = `https://twitch.tv{cleanName}&parent=${detectedHost}&autoplay=true&muted=true`;
-      chatIframe.src = `https://twitch.tv{cleanName}/chat?parent=${detectedHost}&darkpopout`;
+      playerIframe.src = 'https://twitch.tv' + cleanName + '&parent=' + domain + '&autoplay=true&muted=true';
+      chatIframe.src = 'https://twitch.tv' + cleanName + '/chat?parent=' + domain + '&darkpopout';
     }
 
     navItems[currentIndex].focus();
-    loadChannel(currentChannel);
 
-    searchInput.addEventListener('keydown', (e) => {
+    searchInput.addEventListener('keydown', function(e) {
       if (e.key === 'Enter') {
         loadChannel(searchInput.value);
         searchInput.blur();
@@ -152,12 +136,10 @@
       }
     });
 
-    navItems.forEach((item) => {
-      item.addEventListener('click', () => {
+    navItems.forEach(function(item) {
+      item.addEventListener('click', function() {
         if (item.classList.contains('channel-btn')) {
           loadChannel(item.getAttribute('data-channel'));
-        } else if (item.id === 'direct-btn') {
-          window.location.href = `https://twitch.tv{currentChannel}`;
         } else if (item.id === 'toggle-chat-btn') {
           chatVisible = !chatVisible;
           chatContainer.classList.toggle('hidden', !chatVisible);
@@ -168,7 +150,7 @@
       });
     });
 
-    document.addEventListener('keydown', (e) => {
+    document.addEventListener('keydown', function(e) {
       if (document.activeElement === searchInput && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
 
       if (sidebar.classList.contains('hidden')) {
