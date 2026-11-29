@@ -4,8 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Twitch TV für Titan OS</title>
-  <!-- Offizielles Twitch Embed SDK für bessere TV-Kompatibilität -->
-  <script src="https://twitch.tv"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -17,33 +15,37 @@
       overflow: hidden;
     }
 
-    /* Seitenleiste */
     #sidebar {
       width: 320px;
       background-color: #18181b;
       padding: 20px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
       border-right: 2px solid #2f2f35;
       flex-shrink: 0;
     }
 
     #sidebar.hidden { display: none; }
 
-    h1 {
-      font-size: 24px;
-      color: #9147ff;
-      margin-bottom: 5px;
+    h1 { font-size: 22px; color: #9147ff; }
+
+    /* Diagnose-Box */
+    #debug-info {
+      background: #26262c;
+      padding: 8px;
+      font-size: 12px;
+      color: #adadb8;
+      border-radius: 5px;
+      word-break: break-all;
     }
 
-    /* Fokusierbare Elemente (Suchfeld & Buttons) */
     .nav-item {
       background-color: #26262c;
       color: white;
       border: 3px solid transparent;
-      padding: 14px;
-      font-size: 18px;
+      padding: 12px;
+      font-size: 17px;
       text-align: left;
       border-radius: 8px;
       width: 100%;
@@ -53,20 +55,11 @@
       outline: none;
       border-color: #9147ff;
       background-color: #3a3a44;
-      transform: scale(1.02);
     }
 
-    #search-input {
-      background-color: #121215;
-    }
+    #search-input { background-color: #121215; }
+    .divider { height: 1px; background-color: #2f2f35; margin: 4px 0; }
 
-    .divider {
-      height: 1px;
-      background-color: #2f2f35;
-      margin: 5px 0;
-    }
-
-    /* Video-Bereich */
     #player-container {
       flex-grow: 1;
       height: 100%;
@@ -74,14 +67,8 @@
       position: relative;
     }
 
-    #twitch-player {
-      width: 100%;
-      height: 100%;
-    }
-
-    /* Chat-Bereich */
     #chat-container {
-      width: 340px;
+      width: 330px;
       height: 100%;
       background-color: #18181b;
       border-left: 2px solid #2f2f35;
@@ -95,115 +82,68 @@
       height: 100%;
       border: none;
     }
-
-    #hint {
-      position: absolute;
-      bottom: 15px;
-      left: 15px;
-      background: rgba(0, 0, 0, 0.75);
-      padding: 8px 12px;
-      border-radius: 5px;
-      font-size: 14px;
-      pointer-events: none;
-      z-index: 10;
-    }
   </style>
 </head>
 <body>
 
-  <!-- Seitenleiste -->
   <div id="sidebar">
     <h1>Twitch TV</h1>
+    <div id="debug-info">Lade Diagnose...</div>
     
-    <!-- Suchfunktion -->
     <input type="text" id="search-input" class="nav-item" placeholder="Kanal suchen + OK...">
-    
     <div class="divider"></div>
 
-    <!-- Favoriten (inkl. 24/7 Live-Testkanal) -->
     <button class="nav-item channel-btn" data-channel="rocketbeanstv">RocketBeansTV (24/7)</button>
     <button class="nav-item channel-btn" data-channel="gronkh">Gronkh</button>
     <button class="nav-item channel-btn" data-channel="papaplatte">Papaplatte</button>
     <button class="nav-item channel-btn" data-channel="eliasn97">eliasn97</button>
-    <button class="nav-item channel-btn" data-channel="handofblood">HandOfBlood</button>
 
     <div class="divider"></div>
 
-    <!-- Steuerungs-Buttons -->
-    <button class="nav-item" id="unmute-btn">Ton einschalten</button>
+    <button class="nav-item" id="direct-btn">Direkt-Modus (Fallback)</button>
     <button class="nav-item" id="toggle-chat-btn">Chat: An</button>
     <button class="nav-item" id="fullscreen-btn">Vollbild (Menü aus)</button>
   </div>
 
-  <!-- Video-Player -->
   <div id="player-container">
-    <div id="twitch-player"></div>
-    <div id="hint">Pfeile: Navigation | OK: Auswahl | Pfeil-Links / Zurück: Menü</div>
+    <iframe id="twitch-player" allow="autoplay; fullscreen" allowfullscreen></iframe>
   </div>
 
-  <!-- Live-Chat -->
   <div id="chat-container">
     <iframe id="twitch-chat"></iframe>
   </div>
 
   <script>
-    // =========================================================================
-    // HIER DEINE ECHTE GITHUB-DOMAIN EINTRAGEN (ohne https:// und ohne Pfad!):
-    const parentDomain = tod110.github.io ;
-    // =========================================================================
-
     const navItems = Array.from(document.querySelectorAll('.nav-item'));
     const searchInput = document.getElementById('search-input');
+    const playerIframe = document.getElementById('twitch-player');
     const chatIframe = document.getElementById('twitch-chat');
     const sidebar = document.getElementById('sidebar');
     const chatContainer = document.getElementById('chat-container');
-    const unmuteBtn = document.getElementById('unmute-btn');
-    const toggleChatBtn = document.getElementById('toggle-chat-btn');
-    const fullscreenBtn = document.getElementById('fullscreen-btn');
+    const debugInfo = document.getElementById('debug-info');
 
-    let currentIndex = 1; // Startet auf RocketBeansTV
+    let currentIndex = 1;
+    let currentChannel = 'rocketbeanstv';
     let chatVisible = true;
-    let twitchPlayer = null;
 
-    // Stream und Chat über das offizielle Twitch SDK laden
+    // Ermittelt automatisch die exakt aufgerufene Domain
+    const detectedHost = window.location.hostname;
+    debugInfo.innerHTML = `Erkannte Domain:<br><b>${detectedHost || 'Keine Domain!'}</b>`;
+
     function loadChannel(channelName) {
       const cleanName = channelName.trim().toLowerCase();
       if (!cleanName) return;
+      currentChannel = cleanName;
 
-      // Chat aktualisieren
-      chatIframe.src = `https://twitch.tv{cleanName}/chat?parent=${parentDomain}&darkpopout`;
-
-      // Wenn Player bereits existiert, einfach Kanal wechseln
-      if (twitchPlayer) {
-        twitchPlayer.setChannel(cleanName);
-        twitchPlayer.setMuted(false);
-        return;
-      }
-
-      // Player beim ersten Start initialisieren (startet stumm für Autoplay-Erlaubnis)
-      const options = {
-        width: '100%',
-        height: '100%',
-        channel: cleanName,
-        parent: [parentDomain],
-        autoplay: true,
-        muted: true
-      };
-
-      twitchPlayer = new Twitch.Player('twitch-player', options);
-
-      // Sobald das Video läuft, automatisch versuchen den Ton anzuschalten
-      twitchPlayer.addEventListener(Twitch.Player.PLAYING, () => {
-        twitchPlayer.setMuted(false);
-        twitchPlayer.setVolume(1.0);
-      });
+      // Lädt Embed mit der automatisch erkannten Domain
+      playerIframe.src = `https://twitch.tv{cleanName}&parent=${detectedHost}&autoplay=true&muted=true`;
+      chatIframe.src = `https://twitch.tv{cleanName}/chat?parent=${detectedHost}&darkpopout`;
     }
 
-    // Initialer Start
+    // Start
     navItems[currentIndex].focus();
-    loadChannel(navItems[currentIndex].getAttribute('data-channel'));
+    loadChannel(currentChannel);
 
-    // Suche über Eingabetaste (OK auf der TV-Tastatur)
     searchInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         loadChannel(searchInput.value);
@@ -212,34 +152,26 @@
       }
     });
 
-    // Klick-Events für Buttons
     navItems.forEach((item) => {
       item.addEventListener('click', () => {
         if (item.classList.contains('channel-btn')) {
           loadChannel(item.getAttribute('data-channel'));
-        } else if (item.id === 'unmute-btn') {
-          if (twitchPlayer) {
-            twitchPlayer.setMuted(false);
-            twitchPlayer.setVolume(1.0);
-          }
+        } else if (item.id === 'direct-btn') {
+          // Umgeht die Embed-Sperre, indem die mobile Twitch-Seite direkt geladen wird
+          window.location.href = `https://twitch.tv{currentChannel}`;
         } else if (item.id === 'toggle-chat-btn') {
           chatVisible = !chatVisible;
           chatContainer.classList.toggle('hidden', !chatVisible);
-          toggleChatBtn.textContent = chatVisible ? 'Chat: An' : 'Chat: Aus';
+          item.textContent = chatVisible ? 'Chat: An' : 'Chat: Aus';
         } else if (item.id === 'fullscreen-btn') {
           sidebar.classList.add('hidden');
         }
       });
     });
 
-    // TV-Fernbedienung (D-Pad)
     document.addEventListener('keydown', (e) => {
-      // Wenn im Suchfeld getippt wird, Pfeiltasten nicht blockieren
-      if (document.activeElement === searchInput && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') {
-        return;
-      }
+      if (document.activeElement === searchInput && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
 
-      // Menü im Vollbild wieder einblenden
       if (sidebar.classList.contains('hidden')) {
         if (e.key === 'ArrowLeft' || e.key === 'Escape' || e.key === 'Backspace' || e.keyCode === 461) {
           sidebar.classList.remove('hidden');
@@ -249,7 +181,6 @@
         return;
       }
 
-      // Hoch / Runter im Menü
       if (e.key === 'ArrowDown') {
         currentIndex = (currentIndex + 1) % navItems.length;
         navItems[currentIndex].focus();
